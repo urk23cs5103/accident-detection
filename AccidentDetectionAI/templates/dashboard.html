@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - AI Accident Prediction System{% endblock %}
+
+{% block content %}
+<div class="hero-section bg-gradient text-white">
+    <div class="container text-center">
+        <h1 class="display-5 fw-bold mb-2">
+            <i class="fas fa-chart-bar me-3"></i>
+            Analytics Dashboard
+        </h1>
+        <p class="lead">Real-time insights and prediction history</p>
+    </div>
+</div>
+
+<div class="container my-5">
+    <!-- Statistics Cards -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-6 col-lg-3">
+            <div class="card shadow-lg border-0" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                <div class="card-body text-center py-4">
+                    <i class="fas fa-calculator fa-3x mb-3"></i>
+                    <h2 class="display-4 fw-bold">{{ total_predictions }}</h2>
+                    <p class="mb-0">Total Predictions</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-3">
+            <div class="card shadow-lg border-0" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white;">
+                <div class="card-body text-center py-4">
+                    <i class="fas fa-exclamation-triangle fa-3x mb-3"></i>
+                    <h2 class="display-4 fw-bold">{{ high_risk_count }}</h2>
+                    <p class="mb-0">High Risk Detected</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-3">
+            <div class="card shadow-lg border-0" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white;">
+                <div class="card-body text-center py-4">
+                    <i class="fas fa-percentage fa-3x mb-3"></i>
+                    <h2 class="display-4 fw-bold">
+                        {% if total_predictions > 0 %}
+                            {{ ((high_risk_count / total_predictions) * 100)|round(1) }}%
+                        {% else %}
+                            0%
+                        {% endif %}
+                    </h2>
+                    <p class="mb-0">Risk Rate</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-3">
+            <div class="card shadow-lg border-0" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: white;">
+                <div class="card-body text-center py-4">
+                    <i class="fas fa-shield-alt fa-3x mb-3"></i>
+                    <h2 class="display-4 fw-bold">
+                        {% if total_predictions > 0 %}
+                            {{ (((total_predictions - high_risk_count) / total_predictions) * 100)|round(1) }}%
+                        {% else %}
+                            100%
+                        {% endif %}
+                    </h2>
+                    <p class="mb-0">Safety Rate</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Predictions Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-history me-2"></i>Recent Predictions
+                    </h4>
+                </div>
+                <div class="card-body p-0">
+                    {% if recent_predictions %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th><i class="fas fa-tachometer-alt me-1"></i>Speed</th>
+                                    <th><i class="fas fa-hand-paper me-1"></i>Brake</th>
+                                    <th><i class="fas fa-balance-scale me-1"></i>Tilt</th>
+                                    <th><i class="fas fa-cloud me-1"></i>Weather</th>
+                                    <th><i class="fas fa-road me-1"></i>Road</th>
+                                    <th><i class="fas fa-clock me-1"></i>Time</th>
+                                    <th><i class="fas fa-chart-line me-1"></i>Risk</th>
+                                    <th><i class="fas fa-calendar me-1"></i>Date</th>
+                                    <th><i class="fas fa-map-marker-alt me-1"></i>Location</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for pred in recent_predictions %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td><strong>{{ pred.speed }} km/h</strong></td>
+                                    <td>
+                                        {% if pred.brake_status == 1 %}
+                                            <span class="badge bg-warning">Applied</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Not Applied</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ pred.vehicle_tilt }}°</td>
+                                    <td>
+                                        {% if pred.weather_condition == 'Clear' %}☀️
+                                        {% elif pred.weather_condition == 'Rain' %}🌧️
+                                        {% elif pred.weather_condition == 'Snow' %}❄️
+                                        {% else %}🌫️{% endif %}
+                                        {{ pred.weather_condition }}
+                                    </td>
+                                    <td>{{ pred.road_condition }}</td>
+                                    <td>{{ pred.time_of_day }}</td>
+                                    <td>
+                                        {% if pred.risk_probability > 0.7 %}
+                                            <span class="badge bg-danger">
+                                                High ({{ (pred.risk_probability * 100)|round }}%)
+                                            </span>
+                                        {% elif pred.risk_probability > 0.3 %}
+                                            <span class="badge bg-warning">
+                                                Medium ({{ (pred.risk_probability * 100)|round }}%)
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-success">
+                                                Low ({{ (pred.risk_probability * 100)|round }}%)
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <small>{{ pred.timestamp.strftime('%Y-%m-%d %H:%M') }}</small>
+                                    </td>
+                                    <td>
+                                        {% if pred.location %}
+                                            <small>{{ pred.location }}</small>
+                                        {% else %}
+                                            <small class="text-muted">N/A</small>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No predictions yet</h5>
+                        <p class="text-muted">Start analyzing accident risks to see data here.</p>
+                        <a href="{{ url_for('home') }}" class="btn btn-primary mt-3">
+                            <i class="fas fa-plus me-2"></i>Make First Prediction
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="row mt-4">
+        <div class="col-md-4">
+            <div class="card shadow border-0 h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-plus-circle fa-3x text-primary mb-3"></i>
+                    <h5>New Analysis</h5>
+                    <p class="text-muted">Create a new accident risk prediction</p>
+                    <a href="{{ url_for('home') }}" class="btn btn-primary">
+                        <i class="fas fa-arrow-right me-1"></i>Go to Analyzer
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card shadow border-0 h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-download fa-3x text-success mb-3"></i>
+                    <h5>Export Data</h5>
+                    <p class="text-muted">Download all prediction data as CSV</p>
+                    <a href="{{ url_for('export_data') }}" class="btn btn-success">
+                        <i class="fas fa-file-csv me-1"></i>Download CSV
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card shadow border-0 h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-info-circle fa-3x text-info mb-3"></i>
+                    <h5>About System</h5>
+                    <p class="text-muted">Learn about AI-powered predictions</p>
+                    <button class="btn btn-info" data-bs-toggle="modal" data-bs-target="#aboutModal">
+                        <i class="fas fa-book me-1"></i>Learn More
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- About Modal -->
+<div class="modal fade" id="aboutModal" tabindex="-1" aria-labelledby="aboutModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="aboutModalLabel">
+                    <i class="fas fa-info-circle me-2"></i>About AI Accident Prediction System
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <h6 class="fw-bold mb-3">How It Works</h6>
+                <p>This system uses advanced machine learning algorithms (Random Forest & Gradient Boosting) to analyze multiple risk factors and predict the likelihood of road accidents in real-time.</p>
+                
+                <h6 class="fw-bold mb-3 mt-4">Analyzed Factors</h6>
+                <ul>
+                    <li><strong>Vehicle Speed:</strong> Higher speeds increase accident risk</li>
+                    <li><strong>Brake Application:</strong> Sudden braking indicates potential danger</li>
+                    <li><strong>Vehicle Tilt:</strong> Instability can lead to rollover accidents</li>
+                    <li><strong>Weather Conditions:</strong> Rain, snow, and fog reduce visibility</li>
+                    <li><strong>Road Conditions:</strong> Wet or icy roads increase skidding risk</li>
+                    <li><strong>Time of Day:</strong> Night and dusk have reduced visibility</li>
+                    <li><strong>Driver Fatigue:</strong> Tired drivers have slower reaction times</li>
+                </ul>
+                
+                <h6 class="fw-bold mb-3 mt-4">Risk Levels</h6>
+                <div class="row">
+                    <div class="col-4">
+                        <div class="alert alert-success mb-2">
+                            <strong>Low Risk</strong><br>
+                            <small>0-30% probability</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="alert alert-warning mb-2">
+                            <strong>Medium Risk</strong><br>
+                            <small>30-70% probability</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="alert alert-danger mb-2">
+                            <strong>High Risk</strong><br>
+                            <small>70-100% probability</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="alert alert-info mt-3">
+                    <i class="fas fa-lightbulb me-2"></i>
+                    <strong>Note:</strong> This system provides risk predictions based on current conditions. Always practice safe driving regardless of the risk level indicated.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-refresh statistics every 30 seconds
+    setInterval(function() {
+        location.reload();
+    }, 30000);
+</script>
+{% endblock %}

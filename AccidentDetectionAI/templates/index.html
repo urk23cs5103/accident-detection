@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="hero-section bg-gradient text-white">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-3">
+            <i class="fas fa-shield-alt me-3"></i>
+            AI-Powered Accident Prevention
+        </h1>
+        <p class="lead">Advanced machine learning algorithms to predict and prevent road accidents</p>
+    </div>
+</div>
+
+<div class="container my-5">
+    <div class="row">
+        <!-- Prediction Form -->
+        <div class="col-lg-8 mb-4">
+            <div class="card shadow-lg">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="mb-0"><i class="fas fa-calculator me-2"></i>Risk Assessment Tool</h3>
+                </div>
+                <div class="card-body p-4">
+                    <form id="predictionForm" method="POST" action="{{ url_for('predict') }}">
+                        <div class="row">
+                            <!-- Vehicle Parameters -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-tachometer-alt me-1 text-primary"></i>Vehicle Speed (km/h)
+                                </label>
+                                <input type="number" class="form-control form-control-lg" name="speed" 
+                                       min="0" max="200" required placeholder="Enter speed" id="speedInput">
+                                <div class="form-text">Current vehicle speed</div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-hand-paper me-1 text-primary"></i>Brake Status
+                                </label>
+                                <select class="form-select form-select-lg" name="brake" required>
+                                    <option value="">Select brake status</option>
+                                    <option value="0">Not Applied</option>
+                                    <option value="1">Applied</option>
+                                </select>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-balance-scale me-1 text-primary"></i>Vehicle Tilt (degrees)
+                                </label>
+                                <input type="number" class="form-control form-control-lg" name="tilt" 
+                                       min="-45" max="45" step="0.1" required placeholder="Enter tilt angle">
+                                <div class="form-text">Vehicle inclination angle (-45 to 45)</div>
+                            </div>
+                            
+                            <!-- Environmental Conditions -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-cloud me-1 text-primary"></i>Weather Condition
+                                </label>
+                                <select class="form-select form-select-lg" name="weather">
+                                    <option value="Clear">☀️ Clear</option>
+                                    <option value="Rain">🌧️ Rain</option>
+                                    <option value="Snow">❄️ Snow</option>
+                                    <option value="Fog">🌫️ Fog</option>
+                                </select>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-road me-1 text-primary"></i>Road Condition
+                                </label>
+                                <select class="form-select form-select-lg" name="road_condition">
+                                    <option value="Dry">Dry</option>
+                                    <option value="Wet">Wet</option>
+                                    <option value="Icy">Icy</option>
+                                </select>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-clock me-1 text-primary"></i>Time of Day
+                                </label>
+                                <select class="form-select form-select-lg" name="time_of_day">
+                                    <option value="Day">🌞 Day</option>
+                                    <option value="Night">🌙 Night</option>
+                                    <option value="Dawn">🌅 Dawn</option>
+                                    <option value="Dusk">🌆 Dusk</option>
+                                </select>
+                            </div>
+                            
+                            <!-- Driver Factors -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-tired me-1 text-primary"></i>Driver Fatigue
+                                </label>
+                                <select class="form-select form-select-lg" name="driver_fatigue">
+                                    <option value="0">😊 Alert</option>
+                                    <option value="1">😴 Fatigued</option>
+                                </select>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-map-marker-alt me-1 text-primary"></i>Location (Optional)
+                                </label>
+                                <input type="text" class="form-control form-control-lg" name="location" 
+                                       placeholder="Enter location (e.g., Highway 101)">
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2 mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+                                <i class="fas fa-brain me-2"></i>Analyze Risk
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Results and Info Sidebar -->
+        <div class="col-lg-4">
+            {% if prediction %}
+            <div class="card border-{{ risk_color }} shadow-lg mb-4">
+                <div class="card-header bg-{{ risk_color }} text-white">
+                    <h4 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Risk Analysis Result</h4>
+                </div>
+                <div class="card-body text-center">
+                    <div class="risk-meter mb-3">
+                        <div class="progress">
+                            <div class="progress-bar bg-{{ risk_color }}" 
+                                 role="progressbar" 
+                                 style="width: {{ (probability * 100)|round }}%"
+                                 aria-valuenow="{{ (probability * 100)|round }}" 
+                                 aria-valuemin="0" 
+                                 aria-valuemax="100">
+                                {{ (probability * 100)|round }}%
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <h2 class="text-{{ risk_color }} mb-3">{{ risk_level }}</h2>
+                    <p class="lead mb-4">Probability: {{ (probability * 100)|round(1) }}%</p>
+                    
+                    {% if probability > 0.7 %}
+                    <div class="alert alert-danger text-start">
+                        <h5><i class="fas fa-exclamation-circle me-2"></i>Immediate Action Required!</h5>
+                        <ul class="mt-2 mb-0">
+                            <li>🚨 Reduce speed immediately</li>
+                            <li>⚠️ Increase following distance</li>
+                            <li>👀 Stay highly alert</li>
+                            <li>🛑 Consider stopping if conditions worsen</li>
+                            <li>📞 Pull over to call for assistance if needed</li>
+                        </ul>
+                    </div>
+                    {% elif probability > 0.3 %}
+                    <div class="alert alert-warning text-start">
+                        <h5><i class="fas fa-info-circle me-2"></i>Caution Advised</h5>
+                        <ul class="mt-2 mb-0">
+                            <li>⚠️ Monitor driving conditions closely</li>
+                            <li>🚗 Maintain safe speed</li>
+                            <li>👁️ Stay alert and focused</li>
+                            <li>🔄 Be prepared to react</li>
+                        </ul>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-success text-start">
+                        <h5><i class="fas fa-check-circle me-2"></i>Safe Driving Conditions</h5>
+                        <p class="mb-2">Current conditions indicate low accident risk.</p>
+                        <ul class="mb-0">
+                            <li>✅ Continue with normal precautions</li>
+                            <li>👍 Maintain defensive driving</li>
+                            <li>🎯 Stay aware of surroundings</li>
+                        </ul>
+                    </div>
+                    {% endif %}
+                    
+                    <button class="btn btn-outline-secondary btn-sm mt-3" onclick="window.location.reload()">
+                        <i class="fas fa-redo me-1"></i>New Analysis
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Real-time Stats -->
+            <div class="card shadow-lg mb-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>System Statistics</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center g-3">
+                        <div class="col-6">
+                            <div class="stat-number" id="totalPredictions">-</div>
+                            <small class="text-muted">Total Predictions</small>
+                        </div>
+                        <div class="col-6">
+                            <div class="stat-number text-danger" id="highRiskDetected">-</div>
+                            <small class="text-muted">High Risk Detected</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Features -->
+            <div class="card shadow-lg">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-star me-2"></i>AI Features</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            Real-time Risk Assessment
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            Multi-factor Analysis
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            Weather Integration
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            Historical Data Tracking
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            Machine Learning Powered
+                        </li>
+                        <li class="mb-0">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            Actionable Safety Recommendations
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Load statistics on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        loadStatistics();
+        setupSpeedWarning();
+    });
+    
+    function loadStatistics() {
+        fetch('/api/stats')
+            .then(response => response.json())
+            .then(data => {
+                animateCounter('totalPredictions', data.total_predictions || 0);
+                animateCounter('highRiskDetected', data.high_risk_detected || 0);
+            })
+            .catch(error => {
+                document.getElementById('totalPredictions').textContent = '-';
+                document.getElementById('highRiskDetected').textContent = '-';
+            });
+    }
+    
+    function animateCounter(elementId, target) {
+        const element = document.getElementById(elementId);
+        let current = 0;
+        const increment = target / 50;
+        const timer = setInterval(() => {
+            current += increment;
+            if (current >= target) {
+                current = target;
+                clearInterval(timer);
+            }
+            element.textContent = Math.floor(current).toLocaleString();
+        }, 30);
+    }
+    
+    function setupSpeedWarning() {
+        const speedInput = document.getElementById('speedInput');
+        if (!speedInput) return;
+        
+        speedInput.addEventListener('input', function() {
+            const speed = parseInt(this.value);
+            const parent = this.parentElement;
+            let warning = parent.querySelector('.speed-warning');
+            
+            if (!warning) {
+                warning = document.createElement('div');
+                warning.className = 'speed-warning mt-2';
+                parent.appendChild(warning);
+            }
+            
+            if (speed > 120) {
+                warning.innerHTML = '<div class="alert alert-danger py-2 px-3 mb-0"><i class="fas fa-exclamation-triangle me-1"></i> High speed - Increased risk!</div>';
+            } else if (speed > 80) {
+                warning.innerHTML = '<div class="alert alert-warning py-2 px-3 mb-0"><i class="fas fa-info-circle me-1"></i> Moderate speed - Drive carefully</div>';
+            } else {
+                warning.innerHTML = '';
+            }
+        });
+    }
+    
+    // Form submission handling
+    document.getElementById('predictionForm').addEventListener('submit', function() {
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Analyzing...';
+    });
+</script>
+{% endblock %}
